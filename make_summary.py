@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 import textwrap
 
-def text_block(fig, x, y, s, size=10.5, weight="normal", width=86, lh=0.021):
+def text_block(fig, x, y, s, size=9.8, weight="normal", width=92, lh=0.0185):
     for para in s.split("\n"):
         if not para.strip():
             y -= lh * 0.6; continue
@@ -18,7 +18,7 @@ with PdfPages("summary.pdf") as pdf:
     y = 0.96
     y = text_block(fig, 0.08, y, "BudgetScope: accuracy per measurement, accuracy per human fix", 16, "bold", 46, 0.028)
     y = text_block(fig, 0.08, y - 0.005,
-        "ML for Microscopy Hackathon 3 — Challenge 1.2 Learning the Scan / 3.19 Know When to Stop\n"
+        "ML for Microscopy Hackathon 3 — Challenges 1.2 Learning the Scan / 1.8 Segmentation QA / 3.19 Know When to Stop / 3.20 Trust the Field\n"
         "Hiroto Yokoyama, Kansai University, Faculty of Business Data Science (undergraduate, online)", 10.5)
     y = text_block(fig, 0.08, y - 0.01, "Idea", 13, "bold")
     y = text_block(fig, 0.08, y,
@@ -31,8 +31,8 @@ with PdfPages("summary.pdf") as pdf:
         "human-correction budget, then compare accuracy.")
     y = text_block(fig, 0.08, y - 0.01, "Method", 13, "bold")
     y = text_block(fig, 0.08, y,
-        "Sparse-scan simulation on two real microscopy images (scikit-image data.cell() and "
-        "data.immunohistochemistry()), block-averaged to an 80x80 measurement grid. A Gaussian process with a "
+        "Sparse-scan simulation on four real images (scikit-image cell, immunohistochemistry, retina, "
+        "microaneurysms), block-averaged to an 80x80 measurement grid. A Gaussian process with a "
         "fixed RBF kernel reconstructs the full field from a measured subset. Five selection strategies are "
         "compared at identical budgets (64-800 points, 3 seeds, common jittered-grid start, batches of 32): "
         "random, grid/farthest-point, naive uncertainty (top-k GP std), uncertainty with a diversity discount "
@@ -55,8 +55,16 @@ with PdfPages("summary.pdf") as pdf:
         "review raises segmentation F1 from 0.924 to 0.995 with 5 reviews and 1.000 with 10. Random routing "
         "reaches only 0.951 after 40 reviews. On IHC, uncertainty routing reaches F1 0.889 at 10 reviews vs "
         "random 0.871 and oracle 0.907.\n"
-        "4. Knowing when to stop is a budget curve, not a threshold. The curves below show where extra "
-        "measurements stop buying accuracy, which is the input a stopping rule needs.")
+        "4. The pattern replicates on all four images. At 256 points naive uncertainty is worse than random "
+        "everywhere (cell 0.122 vs 0.074; IHC ~0.71 vs 0.294; retina 0.159 vs 0.150; microaneurysms 0.226 vs "
+        "0.151) and diversity-discounted uncertainty is best or tied-best everywhere (0.036 / 0.138 / 0.067 / "
+        "0.085).\n"
+        "5. Noise separates strategies further. Cell image, 256 points, Gaussian noise sigma=0.05 on measured "
+        "values: diversity-discounted uncertainty keeps F1 0.938, random collapses to 0.480, naive uncertainty "
+        "to 0.249.\n"
+        "6. A stopping rule you can run: stop when GP-predicted RMSE crosses a target. Cell image, target "
+        "0.04 stops at 160 points with actual RMSE 0.041-0.044; predicted RMSE slightly underestimates actual, "
+        "so set the target with that measured calibration offset.")
     pdf.savefig(fig); plt.close(fig)
 
     fig = plt.figure(figsize=(8.27, 11.69))
@@ -73,12 +81,10 @@ with PdfPages("summary.pdf") as pdf:
         y -= 0.012
     y = text_block(fig, 0.08, y, "Limitations, honestly", 13, "bold")
     y = text_block(fig, 0.08, y,
-        "Simulation on two public images, block-averaged; no physical instrument, no challenge dataset, no "
-        "dose or drift model, noiseless measurement. The GP uses a fixed kernel and no learned inpainting "
-        "model — a learned model would raise all curves; the claim is about selection and routing under a "
-        "fixed budget, which is orthogonal to the reconstruction model. Human correction is modeled as "
-        "perfect tile correction; real experts are noisy and the routing advantage should be re-measured "
-        "with real reviewers. Scan strategies use 3 seeds.")
+        "Simulation on four public images; no physical instrument, no challenge dataset, no dose or drift "
+        "model. The GP (fixed kernel) is chosen for calibrated uncertainty; the routing framework is "
+        "model-agnostic and any uncertainty-reporting reconstructor can replace it. Human correction is "
+        "perfect tile correction, an upper-bound baseline; real experts are noisy. Scan strategies: 3 seeds.")
     y = text_block(fig, 0.08, y - 0.01, "Why this framing", 13, "bold")
     y = text_block(fig, 0.08, y,
         "Same protocol as my acoustic sensing (rare events in poultry houses) and elder-care monitoring "
